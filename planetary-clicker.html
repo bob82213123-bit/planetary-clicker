@@ -1,0 +1,1948 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Planetary Clicker</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Arial', sans-serif;
+            background: radial-gradient(ellipse at center, #0a0e27 0%, #000000 100%);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 20px;
+            color: white;
+            position: relative;
+            overflow: hidden;
+        }
+
+        /* Stars background */
+        .stars {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+        }
+
+        .star {
+            position: absolute;
+            background: white;
+            border-radius: 50%;
+            animation: twinkle 3s infinite;
+        }
+
+        @keyframes twinkle {
+            0%, 100% { opacity: 0.3; }
+            50% { opacity: 1; }
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 30px;
+            z-index: 10;
+        }
+
+        h1 {
+            font-size: 3em;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.5);
+            background: linear-gradient(45deg, #FFD700, #FFA500);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .current-planet {
+            font-size: 1.5em;
+            margin-bottom: 20px;
+            color: #87CEEB;
+        }
+
+        .score-display {
+            font-size: 2em;
+            font-weight: bold;
+            background: rgba(255,255,255,0.1);
+            padding: 15px 30px;
+            border-radius: 15px;
+            margin-bottom: 20px;
+            backdrop-filter: blur(10px);
+            border: 2px solid rgba(255,255,255,0.2);
+        }
+
+        .per-second {
+            font-size: 1.2em;
+            opacity: 0.9;
+            margin-bottom: 30px;
+        }
+
+        main {
+            display: flex;
+            gap: 40px;
+            flex-wrap: wrap;
+            justify-content: center;
+            max-width: 1200px;
+            width: 100%;
+            z-index: 10;
+        }
+
+        .game-area {
+            flex: 1;
+            min-width: 300px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .planet-container {
+            position: relative;
+            cursor: pointer;
+            transition: transform 0.3s;
+            margin-bottom: 30px;
+        }
+
+        .planet-container:hover {
+            transform: scale(1.1);
+        }
+
+        .planet-container:active {
+            transform: scale(0.95);
+        }
+
+        .planet {
+            border-radius: 50%;
+            position: relative;
+            box-shadow: 0 0 50px rgba(255,255,255,0.3);
+            transition: all 0.3s;
+        }
+
+        /* Planet styles */
+        .atom {
+            width: 60px;
+            height: 60px;
+            background: radial-gradient(circle, #FF69B4 0%, #FF1493 50%, #C71585 100%);
+            box-shadow: 0 0 20px rgba(255, 105, 180, 0.8);
+            animation: pulse 2s infinite;
+        }
+
+        .atom::before {
+            content: '';
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            border: 3px solid rgba(255, 255, 255, 0.6);
+            border-radius: 50%;
+            animation: electronOrbit 1s linear infinite;
+        }
+
+        @keyframes electronOrbit {
+            from { transform: rotate(0deg) scale(1.5); }
+            to { transform: rotate(360deg) scale(1.5); }
+        }
+
+        .molecule {
+            width: 80px;
+            height: 80px;
+            background: radial-gradient(circle, #00CED1 0%, #4682B4 50%, #191970 100%);
+            box-shadow: 0 0 25px rgba(0, 206, 209, 0.7);
+            position: relative;
+        }
+
+        .molecule::before, .molecule::after {
+            content: '';
+            position: absolute;
+            width: 30px;
+            height: 30px;
+            background: radial-gradient(circle, #87CEEB 0%, #4682B4 100%);
+            border-radius: 50%;
+            animation: moleculeRotate 2s linear infinite;
+        }
+
+        .molecule::before {
+            top: -15px;
+            left: 50%;
+            transform: translateX(-50%);
+        }
+
+        .molecule::after {
+            bottom: -15px;
+            left: 50%;
+            transform: translateX(-50%);
+        }
+
+        @keyframes moleculeRotate {
+            from { transform: translateX(-50%) rotate(0deg); }
+            to { transform: translateX(-50%) rotate(360deg); }
+        }
+
+        .cell {
+            width: 100px;
+            height: 100px;
+            background: radial-gradient(circle, #90EE90 0%, #32CD32 50%, #228B22 100%);
+            box-shadow: 0 0 30px rgba(144, 238, 144, 0.6);
+            position: relative;
+        }
+
+        .cell::before {
+            content: '';
+            position: absolute;
+            width: 40%;
+            height: 40%;
+            background: radial-gradient(circle, #FF6347 0%, #8B0000 100%);
+            border-radius: 50%;
+            top: 30%;
+            left: 30%;
+        }
+
+        .organism {
+            width: 120px;
+            height: 120px;
+            background: radial-gradient(circle, #FFA07A 0%, #FF6347 50%, #DC143C 100%);
+            box-shadow: 0 0 35px rgba(255, 160, 122, 0.7);
+            position: relative;
+        }
+
+        .organism::before {
+            content: '🧬';
+            position: absolute;
+            font-size: 40px;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+        }
+
+        .moon {
+            width: 130px;
+            height: 130px;
+            background: radial-gradient(circle at 30% 30%, #F0F0F0 0%, #C0C0C0 50%, #808080 100%);
+            box-shadow: 0 0 25px rgba(192, 192, 192, 0.5);
+            position: relative;
+        }
+
+        .moon::before {
+            content: '';
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            background: radial-gradient(circle at 20% 40%, rgba(105, 105, 105, 0.3) 0%, transparent 15%),
+                        radial-gradient(circle at 60% 30%, rgba(105, 105, 105, 0.2) 0%, transparent 10%),
+                        radial-gradient(circle at 40% 70%, rgba(105, 105, 105, 0.25) 0%, transparent 12%);
+            border-radius: 50%;
+        }
+
+        .earth {
+            width: 150px;
+            height: 150px;
+            background: radial-gradient(circle at 30% 30%, #0066CC 0%, #003D7A 50%, #001F3F 100%);
+            box-shadow: 0 0 30px rgba(0, 102, 204, 0.4), inset -10px -10px 20px rgba(0,0,0,0.5);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .earth::before {
+            content: '';
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            background: 
+                /* North America - Greenland */
+                radial-gradient(ellipse at 28% 15%, #8FBC8F 0%, #556B2F 8%, transparent 12%),
+                /* North America - Canada */
+                radial-gradient(ellipse at 22% 28%, #228B22 0%, #006400 15%, transparent 20%),
+                /* North America - USA */
+                radial-gradient(ellipse at 18% 45%, #32CD32 0%, #228B22 12%, transparent 18%),
+                /* North America - Mexico */
+                radial-gradient(ellipse at 20% 58%, #9ACD32 0%, #556B2F 8%, transparent 12%),
+                
+                /* South America */
+                radial-gradient(ellipse at 32% 72%, #228B22 0%, #006400 18%, transparent 25%),
+                radial-gradient(ellipse at 35% 85%, #32CD32 0%, #228B22 10%, transparent 15%),
+                
+                /* Africa - North */
+                radial-gradient(ellipse at 52% 35%, #F0E68C 0%, #DAA520 12%, transparent 18%),
+                /* Africa - Central */
+                radial-gradient(ellipse at 54% 50%, #228B22 0%, #006400 20%, transparent 28%),
+                /* Africa - South */
+                radial-gradient(ellipse at 56% 68%, #32CD32 0%, #228B22 15%, transparent 22%),
+                
+                /* Europe */
+                radial-gradient(ellipse at 50% 22%, #90EE90 0%, #228B22 10%, transparent 15%),
+                radial-gradient(ellipse at 48% 18%, #8FBC8F 0%, #556B2F 6%, transparent 10%),
+                
+                /* Asia - Middle East */
+                radial-gradient(ellipse at 62% 38%, #F0E68C 0%, #DAA520 10%, transparent 15%),
+                /* Asia - India */
+                radial-gradient(ellipse at 68% 52%, #228B22 0%, #006400 15%, transparent 20%),
+                /* Asia - China */
+                radial-gradient(ellipse at 75% 35%, #32CD32 0%, #228B22 22%, transparent 30%),
+                /* Asia - Siberia */
+                radial-gradient(ellipse at 70% 18%, #8FBC8F 0%, #556B2F 18%, transparent 25%),
+                
+                /* Australia */
+                radial-gradient(ellipse at 82% 72%, #F0E68C 0%, #DAA520 12%, transparent 18%),
+                radial-gradient(ellipse at 85% 80%, #CD853F 0%, #8B4513 8%, transparent 12%),
+                
+                /* Antarctica */
+                radial-gradient(ellipse at 50% 92%, #F0F8FF 0%, #E0FFFF 15%, transparent 20%),
+                
+                /* Cloud systems */
+                radial-gradient(circle at 15% 30%, rgba(255,255,255,0.8) 0%, transparent 20%),
+                radial-gradient(circle at 40% 25%, rgba(255,255,255,0.6) 0%, transparent 25%),
+                radial-gradient(circle at 65% 40%, rgba(255,255,255,0.7) 0%, transparent 22%),
+                radial-gradient(circle at 30% 60%, rgba(255,255,255,0.5) 0%, transparent 20%),
+                radial-gradient(circle at 70% 70%, rgba(255,255,255,0.6) 0%, transparent 18%),
+                radial-gradient(circle at 85% 50%, rgba(255,255,255,0.4) 0%, transparent 15%);
+            border-radius: 50%;
+        }
+
+        .earth::after {
+            content: '';
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            background: 
+                linear-gradient(90deg, transparent 0%, rgba(135,206,235,0.2) 15%, transparent 30%),
+                linear-gradient(45deg, transparent 25%, rgba(255,255,255,0.1) 45%, transparent 65%),
+                linear-gradient(135deg, transparent 35%, rgba(173,216,230,0.15) 55%, transparent 75%);
+            border-radius: 50%;
+            animation: earthRotate 40s linear infinite;
+        }
+
+        @keyframes earthRotate {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+
+        .mars {
+            width: 150px;
+            height: 150px;
+            background: linear-gradient(135deg, #D32F2F 0%, #FF5722 50%, #D32F2F 100%);
+            box-shadow: 0 0 30px rgba(211, 47, 47, 0.5);
+        }
+
+        .jupiter {
+            width: 180px;
+            height: 180px;
+            background: linear-gradient(135deg, #F57C00 0%, #FFB74D 25%, #795548 50%, #FFB74D 75%, #F57C00 100%);
+            box-shadow: 0 0 40px rgba(245, 124, 0, 0.5);
+        }
+
+        .saturn {
+            width: 200px;
+            height: 200px;
+            background: linear-gradient(135deg, #FFD54F 0%, #FFB74D 50%, #FFD54F 100%);
+            box-shadow: 0 0 40px rgba(255, 213, 79, 0.5);
+        }
+
+        .saturn::after {
+            content: '';
+            position: absolute;
+            width: 300px;
+            height: 60px;
+            border: 8px solid rgba(255, 213, 79, 0.6);
+            border-radius: 50%;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%) rotateX(75deg);
+        }
+
+        .neptune {
+            width: 170px;
+            height: 170px;
+            background: linear-gradient(135deg, #1565C0 0%, #42A5F5 50%, #1565C0 100%);
+            box-shadow: 0 0 35px rgba(21, 101, 192, 0.5);
+        }
+
+        .sun {
+            width: 220px;
+            height: 220px;
+            background: radial-gradient(circle, #FFD700 0%, #FFA500 50%, #FF6B35 100%);
+            box-shadow: 0 0 60px rgba(255, 215, 0, 0.8);
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { box-shadow: 0 0 60px rgba(255, 215, 0, 0.8); }
+            50% { box-shadow: 0 0 80px rgba(255, 215, 0, 1); }
+        }
+
+        .red-giant {
+            width: 250px;
+            height: 250px;
+            background: radial-gradient(circle, #FF6B35 0%, #D32F2F 50%, #B71C1C 100%);
+            box-shadow: 0 0 80px rgba(255, 107, 53, 0.9);
+            animation: pulse 1.5s infinite;
+        }
+
+        .supergiant {
+            width: 280px;
+            height: 280px;
+            background: radial-gradient(circle, #E91E63 0%, #9C27B0 50%, #673AB7 100%);
+            box-shadow: 0 0 100px rgba(233, 30, 99, 1);
+            animation: pulse 1s infinite;
+        }
+
+        .black-hole {
+            width: 200px;
+            height: 200px;
+            background: radial-gradient(circle, #000000 0%, #1A237E 50%, #000000 100%);
+            box-shadow: 0 0 120px rgba(138, 43, 226, 1);
+            animation: rotate 3s linear infinite;
+        }
+
+        .galaxy {
+            width: 250px;
+            height: 250px;
+            background: radial-gradient(ellipse at center, #FFD700 0%, #FFA500 20%, #FF6B35 40%, #8B0000 60%, #000000 80%, #4B0082 100%);
+            box-shadow: 0 0 150px rgba(255, 215, 0, 0.8);
+            animation: galaxyRotate 20s linear infinite;
+            position: relative;
+        }
+
+        .galaxy::before {
+            content: '';
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            background: radial-gradient(ellipse at 30% 50%, rgba(255,255,255,0.8) 0%, transparent 30%),
+                        radial-gradient(ellipse at 70% 50%, rgba(255,255,255,0.6) 0%, transparent 25%);
+            border-radius: 50%;
+            animation: spiralArms 15s linear infinite;
+        }
+
+        @keyframes galaxyRotate {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+
+        @keyframes spiralArms {
+            from { transform: rotate(0deg) scale(1); }
+            to { transform: rotate(720deg) scale(1.2); }
+        }
+
+        .cluster {
+            width: 280px;
+            height: 280px;
+            background: radial-gradient(circle, #4B0082 0%, #8A2BE2 30%, #9400D3 60%, #000000 100%);
+            box-shadow: 0 0 200px rgba(138, 43, 226, 0.9);
+            animation: clusterPulse 4s infinite;
+            position: relative;
+        }
+
+        .cluster::before, .cluster::after {
+            content: '';
+            position: absolute;
+            width: 80px;
+            height: 80px;
+            background: radial-gradient(circle, #FFD700 0%, #FFA500 50%, #FF6B35 100%);
+            border-radius: 50%;
+            animation: orbitGalaxy 8s linear infinite;
+        }
+
+        .cluster::before {
+            top: 10%;
+            left: 10%;
+        }
+
+        .cluster::after {
+            bottom: 10%;
+            right: 10%;
+            animation-delay: -4s;
+        }
+
+        @keyframes clusterPulse {
+            0%, 100% { box-shadow: 0 0 200px rgba(138, 43, 226, 0.9); }
+            50% { box-shadow: 0 0 250px rgba(255, 215, 0, 1); }
+        }
+
+        @keyframes orbitGalaxy {
+            from { transform: rotate(0deg) translateX(100px) rotate(0deg); }
+            to { transform: rotate(360deg) translateX(100px) rotate(-360deg); }
+        }
+
+        .universe {
+            width: 300px;
+            height: 300px;
+            background: radial-gradient(circle at 30% 30%, #000000 0%, #1A237E 20%, #4B0082 40%, #8A2BE2 60%, #FF1493 80%, #000000 100%);
+            box-shadow: 0 0 300px rgba(255, 20, 147, 1);
+            animation: universeExpand 6s infinite;
+            position: relative;
+        }
+
+        .universe::before {
+            content: '';
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            background: radial-gradient(circle at 20% 20%, rgba(255,255,255,0.9) 0%, transparent 5%),
+                        radial-gradient(circle at 80% 30%, rgba(255,255,255,0.8) 0%, transparent 4%),
+                        radial-gradient(circle at 50% 70%, rgba(255,255,255,0.7) 0%, transparent 6%),
+                        radial-gradient(circle at 30% 80%, rgba(255,255,255,0.6) 0%, transparent 3%);
+            border-radius: 50%;
+            animation: bigBang 10s linear infinite;
+        }
+
+        @keyframes universeExpand {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.1); }
+        }
+
+        @keyframes bigBang {
+            from { transform: rotate(0deg) scale(0.8); opacity: 0.5; }
+            to { transform: rotate(360deg) scale(1.2); opacity: 1; }
+        }
+
+        .multiverse {
+            width: 320px;
+            height: 320px;
+            background: radial-gradient(circle, transparent 0%, rgba(138, 43, 226, 0.3) 20%, rgba(255, 20, 147, 0.5) 40%, rgba(255, 215, 0, 0.7) 60%, transparent 80%);
+            box-shadow: 0 0 400px rgba(255, 215, 0, 1), inset 0 0 200px rgba(138, 43, 226, 0.8);
+            animation: multiverseShift 8s infinite;
+            position: relative;
+        }
+
+        .multiverse::before, .multiverse::after {
+            content: '';
+            position: absolute;
+            width: 120px;
+            height: 120px;
+            border-radius: 50%;
+            animation: bubbleUniverse 12s linear infinite;
+        }
+
+        .multiverse::before {
+            background: radial-gradient(circle, #4B0082 0%, #8A2BE2 50%, transparent 100%);
+            top: 20%;
+            left: 20%;
+        }
+
+        .multiverse::after {
+            background: radial-gradient(circle, #FF1493 0%, #FF69B4 50%, transparent 100%);
+            bottom: 20%;
+            right: 20%;
+            animation-delay: -6s;
+        }
+
+        @keyframes multiverseShift {
+            0%, 100% { 
+                background: radial-gradient(circle, transparent 0%, rgba(138, 43, 226, 0.3) 20%, rgba(255, 20, 147, 0.5) 40%, rgba(255, 215, 0, 0.7) 60%, transparent 80%);
+                box-shadow: 0 0 400px rgba(255, 215, 0, 1), inset 0 0 200px rgba(138, 43, 226, 0.8);
+            }
+            25% { 
+                background: radial-gradient(circle, transparent 0%, rgba(255, 20, 147, 0.3) 20%, rgba(255, 215, 0, 0.5) 40%, rgba(138, 43, 226, 0.7) 60%, transparent 80%);
+                box-shadow: 0 0 400px rgba(138, 43, 226, 1), inset 0 0 200px rgba(255, 20, 147, 0.8);
+            }
+            50% { 
+                background: radial-gradient(circle, transparent 0%, rgba(255, 215, 0, 0.3) 20%, rgba(138, 43, 226, 0.5) 40%, rgba(255, 20, 147, 0.7) 60%, transparent 80%);
+                box-shadow: 0 0 400px rgba(255, 20, 147, 1), inset 0 0 200px rgba(255, 215, 0, 0.8);
+            }
+            75% { 
+                background: radial-gradient(circle, transparent 0%, rgba(138, 43, 226, 0.3) 20%, rgba(255, 20, 147, 0.5) 40%, rgba(255, 215, 0, 0.7) 60%, transparent 80%);
+                box-shadow: 0 0 400px rgba(255, 215, 0, 1), inset 0 0 200px rgba(138, 43, 226, 0.8);
+            }
+        }
+
+        @keyframes bubbleUniverse {
+            from { transform: rotate(0deg) translateX(60px) scale(0.8); opacity: 0.6; }
+            to { transform: rotate(360deg) translateX(60px) scale(1.2); opacity: 1; }
+        }
+
+        @keyframes rotate {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+
+        .click-effect {
+            position: absolute;
+            pointer-events: none;
+            color: #FFD700;
+            font-size: 24px;
+            font-weight: bold;
+            animation: floatUp 1s ease-out forwards;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.8);
+            z-index: 100;
+        }
+
+        @keyframes floatUp {
+            0% {
+                opacity: 1;
+                transform: translateY(0);
+            }
+            100% {
+                opacity: 0;
+                transform: translateY(-100px);
+            }
+        }
+
+        .upgrades-panel {
+            flex: 1;
+            min-width: 300px;
+            max-width: 400px;
+            height: 100vh;
+            background: rgba(255,255,255,0.05);
+            border-radius: 15px;
+            padding: 20px;
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255,255,255,0.1);
+            overflow-y: auto;
+            overflow-x: hidden;
+            margin-top: -20px;
+            margin-bottom: -20px;
+        }
+
+        .upgrades-panel::-webkit-scrollbar {
+            width: 8px;
+        }
+
+        .upgrades-panel::-webkit-scrollbar-track {
+            background: rgba(255,255,255,0.1);
+            border-radius: 10px;
+        }
+
+        .upgrades-panel::-webkit-scrollbar-thumb {
+            background: rgba(255,255,255,0.3);
+            border-radius: 10px;
+        }
+
+        .upgrades-panel::-webkit-scrollbar-thumb:hover {
+            background: rgba(255,255,255,0.5);
+        }
+
+        .upgrades-panel h2 {
+            margin-bottom: 20px;
+            text-align: center;
+            color: #FFD700;
+        }
+
+        .upgrade-item {
+            background: rgba(255,255,255,0.05);
+            border-radius: 10px;
+            padding: 15px;
+            margin-bottom: 15px;
+            cursor: pointer;
+            transition: all 0.3s;
+            border: 2px solid transparent;
+        }
+
+        .upgrade-item:hover {
+            background: rgba(255,255,255,0.1);
+            transform: translateY(-2px);
+        }
+
+        .upgrade-item.affordable {
+            border-color: #4CAF50;
+            background: rgba(76, 175, 80, 0.1);
+        }
+
+        .upgrade-item.maxed {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .upgrade-item.planet-evolution {
+            border-color: #FFD700;
+            background: rgba(255, 215, 0, 0.1);
+        }
+
+        .upgrade-name {
+            font-weight: bold;
+            font-size: 1.1em;
+            margin-bottom: 5px;
+        }
+
+        .upgrade-cost {
+            color: #FFD700;
+            font-weight: bold;
+        }
+
+        .upgrade-effect {
+            font-size: 0.9em;
+            opacity: 0.9;
+            margin-top: 5px;
+        }
+
+        .upgrade-owned {
+            float: right;
+            background: rgba(255,255,255,0.2);
+            padding: 2px 8px;
+            border-radius: 10px;
+            font-size: 0.9em;
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 20px;
+            background: rgba(255,255,255,0.1);
+            border-radius: 10px;
+            overflow: hidden;
+            margin-top: 10px;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #4CAF50, #8BC34A);
+            transition: width 0.3s;
+            border-radius: 10px;
+        }
+
+        @media (max-width: 768px) {
+            main {
+                flex-direction: column;
+                gap: 20px;
+            }
+            
+            h1 {
+                font-size: 2em;
+            }
+            
+            .planet {
+                transform: scale(0.8);
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="stars" id="starsContainer"></div>
+
+    <!-- Login Screen -->
+    <div id="loginScreen" class="login-screen">
+        <div class="login-container">
+            <h1>🌌 Planetary Clicker</h1>
+            <div class="login-form">
+                <div class="form-group">
+                    <label for="username">Username:</label>
+                    <input type="text" id="username" placeholder="Enter username" maxlength="20">
+                </div>
+                <div class="form-group">
+                    <label for="password">Password:</label>
+                    <input type="password" id="password" placeholder="Enter password" maxlength="30">
+                </div>
+                <div class="button-group">
+                    <button id="loginBtn" class="auth-btn">Sign In</button>
+                    <button id="signupBtn" class="auth-btn">Sign Up</button>
+                </div>
+                
+                <div class="divider">
+                    <span>OR</span>
+                </div>
+                
+                <div class="google-signin-container">
+                    <div id="googleSignInBtn" class="google-signin-btn">
+                        <svg width="18" height="18" viewBox="0 0 18 18">
+                            <path fill="#4285F4" d="M16.51 8H8.98v3h4.3c-.18 1-.74 1.48-1.6 2.04v2.01h2.58a8.27 8.27 0 0 0 2.53-5.77c0-.37-.04-.73-.08-1.08z"/>
+                            <path fill="#34A853" d="M8.98 17c2.16 0 3.97-.72 5.29-1.94l-2.58-2.01a4.87 4.87 0 0 1-7.18-2.56H1.83v2.07A8 8 0 0 0 8.98 17z"/>
+                            <path fill="#FBBC05" d="M4.51 10.49a4.8 4.8 0 0 1 0-3.07V5.35H1.83a8 8 0 0 0 0 7.42l2.68-2.28z"/>
+                            <path fill="#EA4335" d="M8.98 6.5c1.3 0 2.24.56 2.75 1.06l2.29-2.29A8 8 0 0 0 1.83 5.35L4.51 7.42a4.77 4.77 0 0 1 4.47-2.92z"/>
+                        </svg>
+                        Sign in with Google
+                    </div>
+                </div>
+                
+                <div id="authMessage" class="auth-message"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Game Screen (hidden initially) -->
+    <div id="gameScreen" class="game-screen" style="display: none;">
+        <header>
+            <div class="user-info">
+                <span id="userDisplay">Welcome, Player!</span>
+                <button id="logoutBtn" class="logout-btn">Logout</button>
+                <button id="leaderboardToggleBtn" class="leaderboard-toggle-btn">🏆 Leaderboard</button>
+            </div>
+            <h1>🌌 Planetary Clicker</h1>
+            <div class="current-planet">
+                Current: <span id="currentPlanetName">Earth</span>
+            </div>
+            <div class="score-display">
+                <span id="score">0</span> Energy
+            </div>
+            <div class="per-second">
+                <span id="perSecond">0</span> energy per second
+            </div>
+        </header>
+
+    <main>
+        <section class="game-area">
+            <div class="planet-container" id="planetContainer">
+                <div class="planet earth" id="planet"></div>
+            </div>
+            <div class="progress-bar">
+                <div class="progress-fill" id="evolutionProgress" style="width: 0%"></div>
+            </div>
+        </section>
+
+        <section class="upgrades-panel">
+            <h2>🚀 Upgrades</h2>
+            <div id="upgradesList"></div>
+        </section>
+        
+        <section class="leaderboard-panel">
+            <h2>🏆 Leaderboard</h2>
+            <div id="leaderboardList"></div>
+        </section>
+    </main>
+    </div>
+
+    <style>
+        /* Login Screen Styles */
+        .login-screen {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: radial-gradient(ellipse at center, #0a0e27 0%, #000000 100%);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+        }
+
+        .login-container {
+            background: rgba(255,255,255,0.1);
+            border-radius: 20px;
+            padding: 40px;
+            backdrop-filter: blur(10px);
+            border: 2px solid rgba(255,255,255,0.2);
+            box-shadow: 0 10px 40px rgba(0,0,0,0.5);
+            text-align: center;
+            min-width: 350px;
+        }
+
+        .login-container h1 {
+            font-size: 2.5em;
+            margin-bottom: 30px;
+            background: linear-gradient(45deg, #FFD700, #FFA500);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+            text-align: left;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            color: #FFD700;
+            font-weight: bold;
+        }
+
+        .form-group input {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid rgba(255,255,255,0.2);
+            border-radius: 8px;
+            background: rgba(255,255,255,0.1);
+            color: white;
+            font-size: 16px;
+            transition: all 0.3s;
+        }
+
+        .form-group input:focus {
+            outline: none;
+            border-color: #FFD700;
+            background: rgba(255,255,255,0.15);
+        }
+
+        .form-group input::placeholder {
+            color: rgba(255,255,255,0.5);
+        }
+
+        .button-group {
+            display: flex;
+            gap: 15px;
+            margin-top: 25px;
+        }
+
+        .auth-btn {
+            flex: 1;
+            padding: 12px 20px;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        #loginBtn {
+            background: linear-gradient(45deg, #4CAF50, #8BC34A);
+            color: white;
+        }
+
+        #signupBtn {
+            background: linear-gradient(45deg, #2196F3, #03A9F4);
+            color: white;
+        }
+
+        .auth-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 20px rgba(255,255,255,0.3);
+        }
+
+        .auth-btn:active {
+            transform: translateY(0);
+        }
+
+        .auth-message {
+            margin-top: 15px;
+            padding: 10px;
+            border-radius: 8px;
+            font-weight: bold;
+            display: none;
+        }
+
+        .auth-message.success {
+            background: rgba(76, 175, 80, 0.2);
+            border: 1px solid #4CAF50;
+            color: #4CAF50;
+            display: block;
+        }
+
+        .auth-message.error {
+            background: rgba(244, 67, 54, 0.2);
+            border: 1px solid #F44336;
+            color: #F44336;
+            display: block;
+        }
+
+        .game-screen {
+            position: relative;
+            z-index: 1;
+        }
+
+        .user-info {
+            position: absolute;
+            top: 80px;
+            left: 10px;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            background: rgba(255,255,255,0.1);
+            padding: 10px 15px;
+            border-radius: 10px;
+            backdrop-filter: blur(10px);
+        }
+
+        #userDisplay {
+            color: #FFD700;
+            font-weight: bold;
+        }
+
+        .logout-btn {
+            padding: 5px 15px;
+            border: none;
+            border-radius: 5px;
+            background: linear-gradient(45deg, #F44336, #E91E63);
+            color: white;
+            cursor: pointer;
+            font-weight: bold;
+            transition: all 0.3s;
+        }
+
+        .logout-btn:hover {
+            transform: scale(1.05);
+            box-shadow: 0 3px 10px rgba(244, 67, 54, 0.5);
+        }
+
+        .leaderboard-toggle-btn {
+            padding: 5px 15px;
+            border: none;
+            border-radius: 5px;
+            background: linear-gradient(45deg, #FFD700, #FFA500);
+            color: #000;
+            cursor: pointer;
+            font-weight: bold;
+            transition: all 0.3s;
+            font-size: 14px;
+        }
+
+        .leaderboard-toggle-btn:hover {
+            transform: scale(1.05);
+            box-shadow: 0 3px 10px rgba(255, 215, 0, 0.5);
+        }
+
+        .leaderboard-panel.hidden {
+            display: none;
+        }
+
+        .upgrades-panel.expanded {
+            max-width: 600px;
+        }
+
+        .divider {
+            margin: 20px 0;
+            text-align: center;
+            position: relative;
+        }
+
+        .divider::before {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 0;
+            right: 0;
+            height: 1px;
+            background: rgba(255,255,255,0.2);
+        }
+
+        .divider span {
+            background: rgba(255,255,255,0.1);
+            padding: 0 15px;
+            color: rgba(255,255,255,0.6);
+            font-size: 14px;
+            position: relative;
+        }
+
+        .google-signin-container {
+            margin-top: 20px;
+        }
+
+        .google-signin-btn {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            width: 100%;
+            padding: 12px 20px;
+            border: 1px solid #dadce0;
+            border-radius: 8px;
+            background: white;
+            color: #3c4043;
+            font-size: 16px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.3s;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.12);
+        }
+
+        .google-signin-btn:hover {
+            background: #f8f9fa;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+            transform: translateY(-1px);
+        }
+
+        .google-signin-btn:active {
+            transform: translateY(0);
+            box-shadow: 0 1px 3px rgba(0,0,0,0.12);
+        }
+
+        .leaderboard-panel {
+            flex: 1;
+            min-width: 300px;
+            max-width: 400px;
+            height: 100vh;
+            background: rgba(255,255,255,0.05);
+            border-radius: 15px;
+            padding: 20px;
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255,255,255,0.1);
+            overflow-y: auto;
+            overflow-x: hidden;
+        }
+
+        .leaderboard-panel::-webkit-scrollbar {
+            width: 8px;
+        }
+
+        .leaderboard-panel::-webkit-scrollbar-track {
+            background: rgba(255,255,255,0.1);
+            border-radius: 10px;
+        }
+
+        .leaderboard-panel::-webkit-scrollbar-thumb {
+            background: rgba(255,255,255,0.3);
+            border-radius: 10px;
+        }
+
+        .leaderboard-panel::-webkit-scrollbar-thumb:hover {
+            background: rgba(255,255,255,0.5);
+        }
+
+        .leaderboard-panel h2 {
+            margin-bottom: 20px;
+            text-align: center;
+            color: #FFD700;
+        }
+
+        .leaderboard-item {
+            background: rgba(255,255,255,0.05);
+            border-radius: 10px;
+            padding: 15px;
+            margin-bottom: 10px;
+            border: 1px solid rgba(255,255,255,0.1);
+            transition: all 0.3s;
+        }
+
+        .leaderboard-item:hover {
+            background: rgba(255,255,255,0.1);
+            transform: translateX(5px);
+        }
+
+        .leaderboard-rank {
+            display: inline-block;
+            width: 30px;
+            height: 30px;
+            line-height: 30px;
+            text-align: center;
+            border-radius: 50%;
+            font-weight: bold;
+            margin-right: 10px;
+        }
+
+        .rank-1 {
+            background: linear-gradient(45deg, #FFD700, #FFA500);
+            color: #000;
+        }
+
+        .rank-2 {
+            background: linear-gradient(45deg, #C0C0C0, #808080);
+            color: #000;
+        }
+
+        .rank-3 {
+            background: linear-gradient(45deg, #CD7F32, #8B4513);
+            color: #FFF;
+        }
+
+        .rank-other {
+            background: rgba(255,255,255,0.2);
+            color: #FFF;
+        }
+
+        .leaderboard-name {
+            font-weight: bold;
+            color: #FFD700;
+        }
+
+        .leaderboard-score {
+            float: right;
+            color: #00CED1;
+            font-weight: bold;
+        }
+
+        .current-player {
+            background: rgba(0,255,0,0.1);
+            border: 2px solid #00FF00;
+        }
+    </style>
+
+    <script>
+        // Generate 10,000 different objects
+        function generateObjects() {
+            const objects = [];
+            const categories = [
+                'Cosmic', 'Quantum', 'Mystical', 'Technological', 'Biological',
+                'Elemental', 'Dimensional', 'Temporal', 'Ethereal', 'Mechanical'
+            ];
+            
+            const prefixes = [
+                'Hyper', 'Ultra', 'Mega', 'Giga', 'Tera', 'Peta', 'Exa', 'Zetta', 'Yotta', 'Quantum',
+                'Nano', 'Micro', 'Macro', 'Meta', 'Proto', 'Arch', 'Prime', 'Alpha', 'Omega', 'Sigma'
+            ];
+            
+            const suffixes = [
+                'Core', 'Matrix', 'Sphere', 'Crystal', 'Orb', 'Nexus', 'Hub', 'Node', 'Grid', 'Field',
+                'Wave', 'Particle', 'String', 'Loop', 'Ring', 'Disk', 'Shell', 'Layer', 'Plane', 'Void'
+            ];
+            
+            const effects = [
+                'Boosts click power by {x}x',
+                'Generates {x} energy per second',
+                'Multiplies all production by {x}x',
+                'Reduces upgrade costs by {x}%',
+                'Increases evolution speed by {x}x',
+                'Adds {x} bonus clicks per second',
+                'Creates quantum duplicates of clicks',
+                'Warps time for faster production',
+                'Unlocks dimensional energy sources',
+                'Harnesses zero-point energy'
+            ];
+            
+            for (let i = 0; i < 10000; i++) {
+                const category = categories[Math.floor(Math.random() * categories.length)];
+                const prefix = prefixes[Math.floor(Math.random() * prefixes.length)];
+                const suffix = suffixes[Math.floor(Math.random() * suffixes.length)];
+                const effect = effects[Math.floor(Math.random() * effects.length)];
+                
+                const baseCost = Math.floor(1000 * Math.pow(1.5, i / 1000));
+                const multiplier = 1 + (Math.random() * 10);
+                const effectValue = Math.floor(1 + Math.random() * 100);
+                
+                objects.push({
+                    id: `object_${i}`,
+                    name: `${prefix} ${category} ${suffix} #${i + 1}`,
+                    cost: baseCost,
+                    baseCost: baseCost,
+                    owned: 0,
+                    effect: effect.replace('{x}', effectValue),
+                    type: ['auto', 'multiplier', 'click', 'global'][Math.floor(Math.random() * 4)],
+                    multiplier: multiplier,
+                    rarity: ['Common', 'Uncommon', 'Rare', 'Epic', 'Legendary', 'Mythic'][Math.floor(Math.random() * 6)],
+                    color: ['#FFD700', '#FF69B4', '#00CED1', '#32CD32', '#FF6347', '#9370DB'][Math.floor(Math.random() * 6)]
+                });
+            }
+            
+            return objects;
+        }
+
+        // Account System
+        let currentUser = null;
+        
+        // Show message function
+        function showMessage(message, type) {
+            const messageEl = document.getElementById('authMessage');
+            messageEl.textContent = message;
+            messageEl.className = `auth-message ${type}`;
+            
+            setTimeout(() => {
+                messageEl.className = 'auth-message';
+            }, 3000);
+        }
+        
+        // Simple Google Sign-In (Demo Mode)
+        function signInWithGoogle() {
+            // Create a mock Google user for demonstration
+            const mockGoogleUser = {
+                email: 'user@gmail.com',
+                displayName: 'Google User',
+                photoURL: 'https://picsum.photos/seed/google/50/50.jpg',
+                isGoogleUser: true
+            };
+            
+            // Generate a unique ID for this demo user
+            const userId = 'google_demo_' + Date.now();
+            currentUser = userId;
+            
+            // Check if user exists in our system, create if not
+            const existingUsers = JSON.parse(localStorage.getItem('planetaryClickerUsers') || '{}');
+            
+            if (!existingUsers[currentUser]) {
+                // Create new user account for Google user
+                existingUsers[currentUser] = {
+                    email: mockGoogleUser.email,
+                    displayName: mockGoogleUser.displayName,
+                    photoURL: mockGoogleUser.photoURL,
+                    isGoogleUser: true,
+                    createdAt: new Date().toISOString(),
+                    gameState: {
+                        energy: 1000, // Bonus starting energy for Google users
+                        energyPerClick: 2, // Bonus click power
+                        energyPerSecond: 0,
+                        totalClicks: 0,
+                        currentPlanetIndex: 0,
+                        evolutionProgress: 0,
+                        objects: generateObjects(),
+                        upgrades: {
+                            solarPanels: {
+                                name: "Solar Panels",
+                                cost: 100,
+                                baseCost: 100,
+                                owned: 0,
+                                effect: "Generates 1 energy per second",
+                                type: "auto",
+                                multiplier: 1
+                            },
+                            miningStation: {
+                                name: "Mining Station",
+                                cost: 500,
+                                baseCost: 500,
+                                owned: 0,
+                                effect: "Generates 5 energy per second",
+                                type: "auto",
+                                multiplier: 5
+                            },
+                            energyAmplifier: {
+                                name: "Energy Amplifier",
+                                cost: 2500,
+                                baseCost: 2500,
+                                owned: 0,
+                                effect: "Doubles click value",
+                                type: "multiplier",
+                                multiplier: 2
+                            },
+                            terraforming: {
+                                name: "Terraforming",
+                                cost: 10000,
+                                baseCost: 10000,
+                                owned: 0,
+                                effect: "Triples all production",
+                                type: "global",
+                                multiplier: 3
+                            },
+                            fusionReactor: {
+                                name: "Fusion Reactor",
+                                cost: 50000,
+                                baseCost: 50000,
+                                owned: 0,
+                                effect: "Generates 20 energy per second",
+                                type: "auto",
+                                multiplier: 20
+                            },
+                            antimatter: {
+                                name: "Antimatter Generator",
+                                cost: 250000,
+                                baseCost: 250000,
+                                owned: 0,
+                                effect: "Quintuples all production",
+                                type: "global",
+                                multiplier: 5
+                            }
+                        }
+                    }
+                };
+                localStorage.setItem('planetaryClickerUsers', JSON.stringify(existingUsers));
+            }
+            
+            // Load user's game state
+            gameState = existingUsers[currentUser].gameState;
+            
+            // Update UI
+            const displayName = existingUsers[currentUser].displayName;
+            document.getElementById('userDisplay').textContent = `Welcome, ${displayName}!`;
+            document.getElementById('loginScreen').style.display = 'none';
+            document.getElementById('gameScreen').style.display = 'block';
+            
+            // Initialize game
+            createStars();
+            loadGame();
+            calculateEnergyPerSecond();
+            updateDisplay();
+            renderUpgrades();
+            
+            // Add event listeners
+            document.getElementById('planetContainer').addEventListener('click', clickPlanet);
+            
+            // Auto-save every 30 seconds
+            setInterval(saveGame, 30000);
+            
+            showMessage('Successfully signed in with Google! (Demo Mode)', 'success');
+        }
+        
+        // Sign up function
+        function signUp() {
+            const username = document.getElementById('username').value.trim();
+            const password = document.getElementById('password').value;
+            
+            if (!username || !password) {
+                showMessage('Please enter both username and password', 'error');
+                return;
+            }
+            
+            if (username.length < 3) {
+                showMessage('Username must be at least 3 characters', 'error');
+                return;
+            }
+            
+            if (password.length < 4) {
+                showMessage('Password must be at least 4 characters', 'error');
+                return;
+            }
+            
+            // Get existing users
+            let users = {};
+            try {
+                const stored = localStorage.getItem('planetaryClickerUsers');
+                if (stored) {
+                    users = JSON.parse(stored);
+                }
+            } catch (e) {
+                console.error('Error reading users:', e);
+            }
+            
+            // Check if user exists
+            if (users[username]) {
+                showMessage('Username already exists', 'error');
+                return;
+            }
+            
+            // Create simple user
+            users[username] = {
+                password: password,
+                energy: 100,
+                created: new Date().toISOString()
+            };
+            
+            // Save user
+            try {
+                localStorage.setItem('planetaryClickerUsers', JSON.stringify(users));
+                showMessage('Account created! Please sign in.', 'success');
+                document.getElementById('username').value = '';
+                document.getElementById('password').value = '';
+            } catch (e) {
+                console.error('Error saving user:', e);
+                showMessage('Error creating account', 'error');
+            }
+        }
+
+        // Sign in function
+        function signIn() {
+            const username = document.getElementById('username').value.trim();
+            const password = document.getElementById('password').value;
+            
+            if (!username || !password) {
+                showMessage('Please enter both username and password', 'error');
+                return;
+            }
+            
+            // Get users
+            let users = {};
+            try {
+                const stored = localStorage.getItem('planetaryClickerUsers');
+                if (stored) {
+                    users = JSON.parse(stored);
+                }
+            } catch (e) {
+                console.error('Error reading users:', e);
+                showMessage('Error signing in', 'error');
+                return;
+            }
+            
+            // Check user
+            const user = users[username];
+            if (!user) {
+                showMessage('User not found', 'error');
+                return;
+            }
+            
+            if (user.password !== password) {
+                showMessage('Incorrect password', 'error');
+                return;
+            }
+            
+            // Sign in successful - start simple game
+            currentUser = username;
+            gameState = {
+                energy: user.energy || 100,
+                energyPerClick: 1,
+                energyPerSecond: 0,
+                totalClicks: 0,
+                currentPlanetIndex: 0,
+                evolutionProgress: 0
+            };
+            
+            // Show game screen
+            document.getElementById('userDisplay').textContent = `Welcome, ${username}!`;
+            document.getElementById('loginScreen').style.display = 'none';
+            document.getElementById('gameScreen').style.display = 'block';
+            
+            // Start game
+            createStars();
+            updateDisplay();
+            renderUpgrades();
+            updateLeaderboard(); // Add leaderboard update
+            
+            // Add click handler
+            document.getElementById('planetContainer').addEventListener('click', clickPlanet);
+            
+            showMessage('Signed in successfully!', 'success');
+        }
+        
+        // Logout function
+        function logout() {
+            // Save current game state
+            if (currentUser) {
+                const existingUsers = JSON.parse(localStorage.getItem('planetaryClickerUsers') || '{}');
+                if (existingUsers[currentUser]) {
+                    existingUsers[currentUser].gameState = gameState;
+                    localStorage.setItem('planetaryClickerUsers', JSON.stringify(existingUsers));
+                }
+            }
+            
+            currentUser = null;
+            gameState = null;
+            
+            // Update UI
+            document.getElementById('loginScreen').style.display = 'flex';
+            document.getElementById('gameScreen').style.display = 'none';
+            
+            // Clear form
+            document.getElementById('username').value = '';
+            document.getElementById('password').value = '';
+            document.getElementById('authMessage').className = 'auth-message';
+        }
+        
+        // Save game state for current user
+        function saveGameForUser() {
+            if (currentUser) {
+                const existingUsers = JSON.parse(localStorage.getItem('planetaryClickerUsers') || '{}');
+                if (existingUsers[currentUser]) {
+                    existingUsers[currentUser].gameState = gameState;
+                    localStorage.setItem('planetaryClickerUsers', JSON.stringify(existingUsers));
+                }
+            }
+        }
+        
+        // Event listeners
+        document.getElementById('loginBtn').addEventListener('click', signIn);
+        document.getElementById('signupBtn').addEventListener('click', signUp);
+        document.getElementById('logoutBtn').addEventListener('click', logout);
+        document.getElementById('googleSignInBtn').addEventListener('click', signInWithGoogle);
+        document.getElementById('leaderboardToggleBtn').addEventListener('click', toggleLeaderboard);
+        
+        // Enter key support
+        document.getElementById('password').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                signIn();
+            }
+        });
+        
+        // Toggle leaderboard visibility
+        function toggleLeaderboard() {
+            const leaderboardPanel = document.querySelector('.leaderboard-panel');
+            const upgradesPanel = document.querySelector('.upgrades-panel');
+            const toggleBtn = document.getElementById('leaderboardToggleBtn');
+            
+            if (leaderboardPanel.classList.contains('hidden')) {
+                // Show leaderboard
+                leaderboardPanel.classList.remove('hidden');
+                upgradesPanel.classList.remove('expanded');
+                toggleBtn.textContent = '🏆 Leaderboard';
+                updateLeaderboard(); // Refresh when showing
+            } else {
+                // Hide leaderboard
+                leaderboardPanel.classList.add('hidden');
+                upgradesPanel.classList.add('expanded');
+                toggleBtn.textContent = '📊 Show Leaderboard';
+            }
+        }
+        
+        function createStars() {
+            const starsContainer = document.getElementById('starsContainer');
+            for (let i = 0; i < 100; i++) {
+                const star = document.createElement('div');
+                star.className = 'star';
+                star.style.width = Math.random() * 3 + 'px';
+                star.style.height = star.style.width;
+                star.style.left = Math.random() * 100 + '%';
+                star.style.top = Math.random() * 100 + '%';
+                star.style.animationDelay = Math.random() * 3 + 's';
+                starsContainer.appendChild(star);
+            }
+        }
+
+        // Evolution stages from atoms to universe
+        const planets = [
+            { name: 'Atom', class: 'atom', clickValue: 1, multiplier: 1, evolutionCost: 100 },
+            { name: 'Molecule', class: 'molecule', clickValue: 2, multiplier: 1.5, evolutionCost: 500 },
+            { name: 'Cell', class: 'cell', clickValue: 5, multiplier: 2, evolutionCost: 2500 },
+            { name: 'Organism', class: 'organism', clickValue: 10, multiplier: 3, evolutionCost: 10000 },
+            { name: 'Planet', class: 'earth', clickValue: 20, multiplier: 5, evolutionCost: 50000 },
+            { name: 'Moon', class: 'moon', clickValue: 30, multiplier: 6, evolutionCost: 250000 },
+            { name: 'Mars', class: 'mars', clickValue: 40, multiplier: 7, evolutionCost: 1000000 },
+            { name: 'Jupiter', class: 'jupiter', clickValue: 60, multiplier: 10, evolutionCost: 5000000 },
+            { name: 'Saturn', class: 'saturn', clickValue: 80, multiplier: 12, evolutionCost: 25000000 },
+            { name: 'Neptune', class: 'neptune', clickValue: 100, multiplier: 15, evolutionCost: 100000000 },
+            { name: 'Star', class: 'sun', clickValue: 150, multiplier: 20, evolutionCost: 500000000 },
+            { name: 'Red Giant', class: 'red-giant', clickValue: 200, multiplier: 25, evolutionCost: 2500000000 },
+            { name: 'Super Giant', class: 'supergiant', clickValue: 300, multiplier: 30, evolutionCost: 10000000000 },
+            { name: 'Black Hole', class: 'black-hole', clickValue: 500, multiplier: 50, evolutionCost: 50000000000 },
+            { name: 'Galaxy', class: 'galaxy', clickValue: 1000, multiplier: 100, evolutionCost: 250000000000 },
+            { name: 'Galaxy Cluster', class: 'cluster', clickValue: 2000, multiplier: 200, evolutionCost: 1000000000000 },
+            { name: 'Universe', class: 'universe', clickValue: 5000, multiplier: 500, evolutionCost: 5000000000000 },
+            { name: 'Multiverse', class: 'multiverse', clickValue: 10000, multiplier: 1000, evolutionCost: 10000000000000 }
+        ];
+
+        // Game state
+        let gameState = {
+            energy: 0,
+            energyPerClick: 1,
+            energyPerSecond: 0,
+            totalClicks: 0,
+            currentPlanetIndex: 0,
+            evolutionProgress: 0,
+            objects: generateObjects(),
+            upgrades: {
+                solarPanels: {
+                    name: "Solar Panels",
+                    cost: 100,
+                    baseCost: 100,
+                    owned: 0,
+                    effect: "Generates 1 energy per second",
+                    type: "auto",
+                    multiplier: 1
+                },
+                miningStation: {
+                    name: "Mining Station",
+                    cost: 500,
+                    baseCost: 500,
+                    owned: 0,
+                    effect: "Generates 5 energy per second",
+                    type: "auto",
+                    multiplier: 5
+                },
+                energyAmplifier: {
+                    name: "Energy Amplifier",
+                    cost: 2500,
+                    baseCost: 2500,
+                    owned: 0,
+                    effect: "Doubles click value",
+                    type: "multiplier",
+                    multiplier: 2
+                },
+                terraforming: {
+                    name: "Terraforming",
+                    cost: 10000,
+                    baseCost: 10000,
+                    owned: 0,
+                    effect: "Triples all production",
+                    type: "global",
+                    multiplier: 3
+                },
+                fusionReactor: {
+                    name: "Fusion Reactor",
+                    cost: 50000,
+                    baseCost: 50000,
+                    owned: 0,
+                    effect: "Generates 20 energy per second",
+                    type: "auto",
+                    multiplier: 20
+                },
+                antimatter: {
+                    name: "Antimatter Generator",
+                    cost: 250000,
+                    baseCost: 250000,
+                    owned: 0,
+                    effect: "Quintuples all production",
+                    type: "global",
+                    multiplier: 5
+                }
+            }
+        };
+
+        // Load saved game (for current user)
+        function loadGame() {
+            console.log('loadGame called for user:', currentUser);
+            // Game state is already loaded in signIn function, so just update display
+            if (gameState) {
+                console.log('Game state exists, updating display');
+                updateDisplay();
+                renderUpgrades();
+            } else {
+                console.log('No game state found');
+            }
+        }
+
+        // Save game (for current user)
+        function saveGame() {
+            if (currentUser) {
+                try {
+                    const users = JSON.parse(localStorage.getItem('planetaryClickerUsers') || '{}');
+                    if (users[currentUser]) {
+                        // Update user's energy for leaderboard
+                        users[currentUser].energy = gameState.energy;
+                        localStorage.setItem('planetaryClickerUsers', JSON.stringify(users));
+                        
+                        // Update leaderboard display
+                        updateLeaderboard();
+                    }
+                } catch (e) {
+                    console.error('Error saving game:', e);
+                }
+            }
+        }
+
+        // Update display
+        function updateDisplay() {
+            document.getElementById('score').textContent = Math.floor(gameState.energy).toLocaleString();
+            document.getElementById('perSecond').textContent = gameState.energyPerSecond.toLocaleString();
+            document.getElementById('currentPlanetName').textContent = planets[gameState.currentPlanetIndex].name;
+            
+            // Update evolution progress
+            const currentPlanet = planets[gameState.currentPlanetIndex];
+            const progressPercent = (gameState.evolutionProgress / currentPlanet.evolutionCost) * 100;
+            document.getElementById('evolutionProgress').style.width = Math.min(progressPercent, 100) + '%';
+        }
+
+        // Update planet appearance
+        function updatePlanet() {
+            const planet = document.getElementById('planet');
+            const currentPlanet = planets[gameState.currentPlanetIndex];
+            
+            // Remove all planet classes
+            planet.className = 'planet';
+            // Add current planet class
+            planet.classList.add(currentPlanet.class);
+        }
+
+        // Calculate energy per second
+        function calculateEnergyPerSecond() {
+            let eps = 0;
+            const currentPlanet = planets[gameState.currentPlanetIndex];
+            
+            for (let upgradeKey in gameState.upgrades) {
+                const upgrade = gameState.upgrades[upgradeKey];
+                if (upgrade.type === 'auto') {
+                    eps += upgrade.owned * upgrade.multiplier;
+                }
+            }
+            
+            // Apply planet multiplier
+            eps *= currentPlanet.multiplier;
+            
+            // Apply global multipliers
+            for (let upgradeKey in gameState.upgrades) {
+                const upgrade = gameState.upgrades[upgradeKey];
+                if (upgrade.type === 'global') {
+                    eps *= (1 + (upgrade.owned * (upgrade.multiplier - 1)));
+                }
+            }
+            
+            gameState.energyPerSecond = Math.floor(eps);
+        }
+
+        // Calculate energy per click
+        function calculateEnergyPerClick() {
+            let epc = planets[gameState.currentPlanetIndex].clickValue;
+            
+            // Apply multipliers
+            for (let upgradeKey in gameState.upgrades) {
+                const upgrade = gameState.upgrades[upgradeKey];
+                if (upgrade.type === 'multiplier') {
+                    epc *= (1 + (upgrade.owned * (upgrade.multiplier - 1)));
+                }
+            }
+            
+            // Apply global multipliers
+            for (let upgradeKey in gameState.upgrades) {
+                const upgrade = gameState.upgrades[upgradeKey];
+                if (upgrade.type === 'global') {
+                    epc *= (1 + (upgrade.owned * (upgrade.multiplier - 1)));
+                }
+            }
+            
+            return Math.floor(epc);
+        }
+
+        // Handle planet click
+        function clickPlanet(event) {
+            const energyGained = calculateEnergyPerClick();
+            gameState.energy += energyGained;
+            gameState.totalClicks++;
+            gameState.evolutionProgress += energyGained * 0.01; // Slower progress towards evolution
+            
+            // Check for planet evolution
+            if (gameState.currentPlanetIndex < planets.length - 1) {
+                const nextPlanet = planets[gameState.currentPlanetIndex + 1];
+                if (gameState.evolutionProgress >= nextPlanet.evolutionCost) {
+                    evolvePlanet();
+                }
+            }
+            
+            // Create click effect
+            createClickEffect(event, energyGained);
+            
+            // Animate planet
+            const planet = document.getElementById('planet');
+            planet.style.transform = 'scale(0.9)';
+            setTimeout(() => {
+                planet.style.transform = 'scale(1)';
+            }, 100);
+            
+            updateDisplay();
+            saveGame();
+        }
+
+        // Evolve to next planet
+        function evolvePlanet() {
+            if (gameState.currentPlanetIndex < planets.length - 1) {
+                const nextPlanet = planets[gameState.currentPlanetIndex + 1];
+                if (gameState.evolutionProgress >= nextPlanet.evolutionCost) {
+                    gameState.currentPlanetIndex++;
+                    gameState.evolutionProgress = 0;
+                    updatePlanet();
+                    updateDisplay();
+                    
+                    // Show evolution message
+                    const effect = document.createElement('div');
+                    effect.className = 'click-effect';
+                    effect.textContent = `Evolved to ${planets[gameState.currentPlanetIndex].name}!`;
+                    effect.style.left = '50%';
+                    effect.style.top = '50%';
+                    effect.style.transform = 'translate(-50%, -50%)';
+                    effect.style.fontSize = '32px';
+                    effect.style.color = '#FFD700';
+                    
+                    document.getElementById('planetContainer').appendChild(effect);
+                    setTimeout(() => effect.remove(), 2000);
+                }
+            }
+        }
+
+        // Create floating text effect
+        function createClickEffect(event, amount) {
+            const effect = document.createElement('div');
+            effect.className = 'click-effect';
+            effect.textContent = `+${amount}`;
+            
+            const rect = document.getElementById('planetContainer').getBoundingClientRect();
+            effect.style.left = `${event.clientX - rect.left}px`;
+            effect.style.top = `${event.clientY - rect.top}px`;
+            
+            document.getElementById('planetContainer').appendChild(effect);
+            
+            setTimeout(() => {
+                effect.remove();
+            }, 1000);
+        }
+
+        // Buy upgrade
+        function buyUpgrade(upgradeKey) {
+            const upgrade = gameState.upgrades[upgradeKey];
+            
+            if (gameState.energy >= upgrade.cost) {
+                gameState.energy -= upgrade.cost;
+                upgrade.owned++;
+                
+                // Exponential cost scaling - each upgrade is as hard as the previous total
+                const difficultyMultiplier = 1 + (gameState.currentPlanetIndex * 0.5);
+                upgrade.cost = Math.floor(upgrade.baseCost * Math.pow(1.5 + (upgrade.owned * 0.1), upgrade.owned) * difficultyMultiplier);
+                
+                calculateEnergyPerSecond();
+                updateDisplay();
+                renderUpgrades();
+                saveGame();
+            }
+        }
+
+        // Buy object
+        function buyObject(objectId) {
+            const object = gameState.objects.find(obj => obj.id === objectId);
+            
+            if (object && gameState.energy >= object.cost) {
+                gameState.energy -= object.cost;
+                object.owned++;
+                
+                // Exponential cost scaling for objects
+                object.cost = Math.floor(object.baseCost * Math.pow(1.3 + (object.owned * 0.05), object.owned));
+                
+                calculateEnergyPerSecond();
+                updateDisplay();
+                renderUpgrades();
+                saveGame();
+            }
+        }
+
+        // Update leaderboard
+        function updateLeaderboard() {
+            const leaderboardList = document.getElementById('leaderboardList');
+            leaderboardList.innerHTML = '';
+            
+            try {
+                // Get all users from localStorage
+                const users = JSON.parse(localStorage.getItem('planetaryClickerUsers') || '{}');
+                
+                // Convert to array and sort by energy
+                const leaderboard = Object.entries(users)
+                    .map(([username, userData]) => ({
+                        username: username,
+                        energy: userData.energy || 0,
+                        created: userData.created || 'Unknown'
+                    }))
+                    .sort((a, b) => b.energy - a.energy)
+                    .slice(0, 10); // Top 10 players
+                
+                if (leaderboard.length === 0) {
+                    leaderboardList.innerHTML = '<div style="text-align: center; color: #888;">No players yet. Be the first!</div>';
+                    return;
+                }
+                
+                // Display leaderboard
+                leaderboard.forEach((player, index) => {
+                    const item = document.createElement('div');
+                    item.className = 'leaderboard-item';
+                    
+                    // Highlight current player
+                    if (player.username === currentUser) {
+                        item.classList.add('current-player');
+                    }
+                    
+                    // Determine rank class
+                    let rankClass = 'rank-other';
+                    if (index === 0) rankClass = 'rank-1';
+                    else if (index === 1) rankClass = 'rank-2';
+                    else if (index === 2) rankClass = 'rank-3';
+                    
+                    item.innerHTML = `
+                        <span class="leaderboard-rank ${rankClass}">${index + 1}</span>
+                        <span class="leaderboard-name">${player.username}</span>
+                        <span class="leaderboard-score">${player.energy.toLocaleString()} ⚡</span>
+                    `;
+                    
+                    leaderboardList.appendChild(item);
+                });
+                
+            } catch (error) {
+                console.error('Error updating leaderboard:', error);
+                leaderboardList.innerHTML = '<div style="text-align: center; color: #F44336;">Error loading leaderboard</div>';
+            }
+        }
+        function renderUpgrades() {
+            const upgradesList = document.getElementById('upgradesList');
+            upgradesList.innerHTML = '';
+            
+            // Add basic upgrades
+            const basicUpgrades = [
+                { name: "Solar Panels", cost: 100, effect: "Generates 1 energy per second" },
+                { name: "Mining Station", cost: 500, effect: "Generates 5 energy per second" },
+                { name: "Energy Amplifier", cost: 2500, effect: "Doubles click value" },
+                { name: "Terraforming", cost: 10000, effect: "Triples all production" }
+            ];
+            
+            basicUpgrades.forEach(upgrade => {
+                const upgradeDiv = document.createElement('div');
+                upgradeDiv.className = 'upgrade-item';
+                
+                if (gameState.energy >= upgrade.cost) {
+                    upgradeDiv.classList.add('affordable');
+                }
+                
+                upgradeDiv.innerHTML = `
+                    <div class="upgrade-name">${upgrade.name}</div>
+                    <div class="upgrade-cost">Cost: ${upgrade.cost.toLocaleString()} energy</div>
+                    <div class="upgrade-effect">${upgrade.effect}</div>
+                `;
+                
+                upgradeDiv.onclick = () => {
+                    if (gameState.energy >= upgrade.cost) {
+                        gameState.energy -= upgrade.cost;
+                        gameState.energyPerSecond += upgrade.effect.includes("1 energy") ? 1 : 0;
+                        gameState.energyPerClick += upgrade.effect.includes("Doubles") ? 1 : 0;
+                        updateDisplay();
+                        renderUpgrades();
+                    }
+                };
+                
+                upgradesList.appendChild(upgradeDiv);
+            });
+        }
+
+        // Auto production
+        setInterval(() => {
+            if (gameState.energyPerSecond > 0) {
+                gameState.energy += gameState.energyPerSecond / 10; // Update 10 times per second
+                gameState.evolutionProgress += gameState.energyPerSecond / 1000; // Much slower evolution progress
+                updateDisplay();
+                saveGame();
+            }
+        }, 100);
+
+        // Initialize game (only after login)
+        // Game initialization happens in signIn() function after successful login
+    </script>
+</body>
+</html>
